@@ -102,6 +102,11 @@ class DefaultLauncher implements AsciidoctorLauncher {
     }
 
     @Override
+    Iterable<File> getEcosystemClasspath() {
+        this.classpath
+    }
+
+    @Override
     @SuppressWarnings('NestedBlockDepth')
     void run(AsciidoctorExecutionSettings executionsSettings, AsciidoctorConversionSettings conversionSettings) {
         final warnings = conversionSettings.fatalWarnings.getOrElse(EMPTY_SET)

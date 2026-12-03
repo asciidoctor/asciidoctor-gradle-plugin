@@ -31,7 +31,6 @@ import org.gradle.api.provider.SetProperty
 import javax.inject.Inject
 import java.util.regex.Pattern
 
-import static java.util.Collections.EMPTY_MAP
 import static org.ysb33r.grolifant5.api.core.StringTools.EMPTY
 
 /**
@@ -39,6 +38,7 @@ import static org.ysb33r.grolifant5.api.core.StringTools.EMPTY
  * {@link org.asciidoctor.gradle.model5.core.AsciidoctorLauncher}
  *
  * @author Schalk W. Cronjé
+ * @author Mattias Reichel
  *
  * @since 5.0
  */
@@ -76,8 +76,9 @@ class DefaultAsciidoctorConversionSettings implements AsciidoctorConversionSetti
         this.scriptCollections = objectFactory.mapProperty(String, ScriptCollection)
         this.customProperties = objectFactory.mapProperty(String, String)
 
+        // AsciidoctorTask tracks the attributes as an input of their own, with paths relative to the root project.
         this.inputProperties = docType.map { it.name() }.orElse(EMPTY)
-            .zip(attributes.orElse(EMPTY_MAP)) { dc, a -> [dc: dc, attrs: a.toString()] }
+            .map { dc -> [dc: dc] }
             .zip(backend.map { it.backend }.orElse(EMPTY)) { m, be -> [be: be] + m }
             .zip(embedded.map { it.toString() }.orElse(EMPTY)) { m, em -> [em: em] + m }
             .zip(adjustBaseDirPerFile.map { it.toString() }.orElse(EMPTY)) { m, bd -> [bdpf: bd] + m }
