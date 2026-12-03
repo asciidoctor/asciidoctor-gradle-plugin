@@ -28,6 +28,8 @@ import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.ClasspathNormalizer
 import org.gradle.api.tasks.Internal
 
 import java.util.regex.Pattern
@@ -44,7 +46,10 @@ import static org.gradle.api.tasks.PathSensitivity.RELATIVE
  * @since 5.0
  */
 @CompileStatic
+@CacheableTask
 class AsciidoctorTask extends AbstractBaseConversionTask implements AsciidoctorTaskMethods {
+    private static final String ROOT_DIR = '{gradle-rootdir}'
+
     private final Property<AsciidoctorLauncher> launcher
     private final DefaultAsciidoctorExecutionSettings exeSettings
     private final DefaultAsciidoctorConversionSettings conversionSettings
@@ -64,10 +69,18 @@ class AsciidoctorTask extends AbstractBaseConversionTask implements AsciidoctorT
         this.conversionSettings.sourceRootDir.set(determineSourceRootDir())
         this.conversionSettings.baseDir.set(determineBaseDir())
 
+        // Paths inside the root project directory are inputs relative to it, so that the task can use a build cache
+        // entry from a project in another directory.
+        final rootDir = project.rootDir.absolutePath
+
         inputs.property('launcher', launcher.map { it.ecosystemSignature }).optional(true)
-        inputs.property('baseDir', originalBaseDir.map { it.asFile.absolutePath }).optional(true)
+        inputs.property('baseDir', originalBaseDir.map { relativeToRootDir(rootDir, it.asFile.absolutePath) })
+            .optional(true)
         inputs.property('exeSettings', exeSettings.inputProperties)
         inputs.property('conversionSettings', conversionSettings.inputProperties)
+        inputs.property('attributes', conversionSettings.attributes.map { attrs ->
+            attrs.collectEntries { name, value -> [(name): relativeToRootDir(rootDir, value)] }
+        })
 
         inputs.files(determineScriptFiles())
             .optional()
@@ -78,8 +91,17 @@ class AsciidoctorTask extends AbstractBaseConversionTask implements AsciidoctorT
             .optional()
             .withPathSensitivity(RELATIVE)
 
-        inputs.files { -> exeSettings.additionalClasspath }.optional()
-        outputs.files(fsOperations().fileTree(conversionSettings.destinationDir))
+        inputs.files(launcher.map { it.ecosystemClasspath })
+            .optional()
+            .withPropertyName('launcherClasspath')
+            .withNormalizer(ClasspathNormalizer)
+
+        inputs.files { -> exeSettings.additionalClasspath }
+            .optional()
+            .withPropertyName('additionalClasspath')
+            .withNormalizer(ClasspathNormalizer)
+
+        outputs.dir(conversionSettings.destinationDir).withPropertyName('outputDir')
     }
 
     @Internal
@@ -180,6 +202,16 @@ class AsciidoctorTask extends AbstractBaseConversionTask implements AsciidoctorT
     @Override
     protected BaseConversionSettings getBaseConversionSettings() {
         this.conversionSettings
+    }
+
+    private static String relativeToRootDir(String rootDir, String value) {
+        if (value == rootDir) {
+            ROOT_DIR
+        } else if (value.startsWith(rootDir + File.separator)) {
+            ROOT_DIR + '/' + value.substring(rootDir.length() + 1).replace(File.separatorChar, '/' as char)
+        } else {
+            value
+        }
     }
 
     private Provider<Directory> determineBaseDir() {

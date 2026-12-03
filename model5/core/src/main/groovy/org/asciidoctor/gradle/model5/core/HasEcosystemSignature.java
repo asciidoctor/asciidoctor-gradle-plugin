@@ -15,10 +15,14 @@
  */
 package org.asciidoctor.gradle.model5.core;
 
+import java.io.File;
+import java.util.Collections;
+
 /**
  * A way of presenting a signature of toolchains so that it can be used as oparet of a task's up-to-date validations.
  *
  * @author Schalk W. Cronjé
+ * @author Mattias Reichel
  *
  * @since 5.1
  */
@@ -35,4 +39,20 @@ public interface HasEcosystemSignature {
      * @return Signature string
      */
     String getEcosystemSignature();
+
+    /**
+     * The classpath of the runnable ecosystem, for a launcher that runs on the JVM.
+     *
+     * <p>
+     *     {@link org.asciidoctor.gradle.model5.core.tasks.AsciidoctorTask} instances track it as a classpath input,
+     *     so that a change to a JAR, such as another JRuby version, runs the conversion again.
+     * </p>
+     *
+     * @return Classpath. Empty by default.
+     *
+     * @since 5.2.1
+     */
+    default Iterable<File> getEcosystemClasspath() {
+        return Collections.emptyList();
+    }
 }

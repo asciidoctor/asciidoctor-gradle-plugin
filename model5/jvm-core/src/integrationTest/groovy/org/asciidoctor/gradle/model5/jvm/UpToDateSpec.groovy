@@ -197,6 +197,7 @@ class UpToDateSpec extends AsciidoctorjHtmlIntegrationSpecification {
         'the safe mode'             | PROJECT_DIR_AS_BASE | "${TOOLCHAIN}.safeMode = 'SAFE'"
         'the base directory'        | ''                  | PROJECT_DIR_AS_BASE
         'per-file base directories' | ''                  | "${SOURCE_SET}.baseDir.baseDirFollowsSourceFiles()"
+        'the JRuby version'         | ''                  | "${TOOLCHAIN}.useJRuby('9.4.8.0')"
     }
 
     void 'Changes to attributes will update the output'() {

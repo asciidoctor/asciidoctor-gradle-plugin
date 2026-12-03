@@ -81,6 +81,11 @@ abstract class BaseLauncher implements HasEcosystemSignature {
         classpath.files*.name.join('\n')
     }
 
+    @Override
+    Iterable<File> getEcosystemClasspath() {
+        this.classpath
+    }
+
     protected BaseLauncher(
         GrolifantSimpleJavaForkOptions forkOptions,
         WorkerExecutor we,
